@@ -1,87 +1,54 @@
-# 📻 Radio Médenine — Official Mobile App & Broadcast CMS Ecosystem
+# Radio Médenine
 
-![Platform](https://img.shields.io/badge/Platform-Android%20(Kotlin)%20%7C%20Web%20CMS%20%7C%20Node.js%20API-0284C7?style=for-the-badge)
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
-![React](https://img.shields.io/badge/React_Admin_CMS-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
-![Status](https://img.shields.io/badge/Access-Proprietary_Client_Project-amber?style=for-the-badge)
+An Android app and an Arabic (right-to-left) admin website for a local radio station in Médenine, Tunisia. This is a self-initiated project for the station, in progress.
 
-> **🔒 Commercial & Proprietary Notice:** This repository serves as the **Public Architecture & Engineering Case Study** for **Radio Médenine (Médenine, Tunisia)**. The production Android, Backend API, and Admin CMS source code is maintained in a private repository (`radio-medenine-core`) to protect station infrastructure.
+The station publishes mostly on Facebook and has no app of its own. This project gives listeners a native app for live broadcasts, news and programmes, and gives the station's owner a web console to publish without a developer.
 
----
+This repository is the public case study: the README and [ARCHITECTURE.md](ARCHITECTURE.md). The source code is in a private repository and is available on request.
 
-## 🎯 Product Vision & Problem Solved
+## What it does
 
-**Radio Médenine** is a regional radio station in Médenine, Tunisia that publishes news, live broadcasts, and community programmes primarily across Facebook and YouTube. Previously, the station had no native mobile application and no dedicated editorial dashboard to organize articles, live streams, and youth programmes.
+- **Admin console (Vue 3, RTL Arabic):** sign in, write and publish news articles with images and categories, manage programmes, and set the station's live broadcast.
+- **API (Fastify 5):** one process serving a public read API for the app and a login-protected API for the console.
+- **Android app (Kotlin, Jetpack Compose):** four Arabic RTL tabs: Live, News, Youth and Community, Programmes.
+- **Video from two sources, handled differently by design:** YouTube is played inside the app through YouTube's own embed; Facebook links are validated against a host allowlist, rebuilt, and opened outside the app. Nothing is hosted, downloaded or scraped, and there is no Meta login or API token.
 
-This system delivers:
-1. **A Native Arabic-First RTL Android Application** (`Kotlin` + `Jetpack Compose`) giving listeners a fast, distraction-free mobile experience for live broadcasts, regional news, and recorded programmes.
-2. **A Non-Technical Web Editorial CMS** (`React` + `TypeScript`) enabling station editors to publish articles, manage categories, and switch live broadcast sources without touching code.
-3. **A Contract-Driven Backend API** (`Node.js` + `PostgreSQL`) that validates, normalizes, and serves station content with zero media-hosting overhead.
+## Stack
 
----
+| Part | Technology |
+| --- | --- |
+| API | Node 22+, TypeScript, Fastify 5 |
+| Database | SQLite (`node:sqlite`), a single file |
+| Admin console | Vue 3, Vite, TypeScript |
+| Android app | Kotlin, Jetpack Compose (Material 3), Gradle |
+| API description | One OpenAPI YAML file; client types are written by hand |
 
-## 🧠 Core Architectural Decisions
+## Status
 
-### 1. Dual-Source Media Model (YouTube vs. Facebook)
-The system is purposefully architected to zero out video hosting and bandwidth costs while respecting platform boundaries:
+**Working**
+- The API and the admin console build and run locally.
+- The console can create, edit, preview, publish and delete news, and manage programmes and the live source.
+- The Android source has the four tabs wired together and 80 unit tests.
+- A fresh database includes 13 invented sample articles, so the app has content to show. They are sample content, not real reporting.
 
-| Capability | YouTube Source | Facebook Source |
-| :--- | :--- | :--- |
-| **Playback Behavior** | Played **in-app** via a controlled embedded YouTube player | Opened **externally** via the native Facebook app or system browser |
-| **Database Payload** | Extracted 11-character YouTube Video ID | Strictly validated & canonicalized public Facebook URL |
-| **Validation Pipeline** | URL parsed server-side; raw link discarded after ID extraction | Checked against an exact host allowlist (`facebook.com`, `fb.watch`) and rebuilt cleanly |
+**Unconfirmed**
+- Playing a YouTube video inside the Android app is implemented but has not been confirmed working. The emulator used so far could not render the player.
 
-- **Zero Meta Graph API or OAuth Fragility:** Nothing is scraped, re-hosted, or dependent on expiring Meta access tokens.
+**Not done**
+- Not deployed anywhere, and there is no CI.
+- Authentication is a single owner account, with no roles.
+- iOS, push notifications and analytics are specification only, not built.
 
-### 2. Unified Content Engine across 4 Arabic RTL Navigation Tabs
+## Architecture
 
-| Tab # | Arabic Title | Section | Engineering Architecture |
-| :---: | :--- | :--- | :--- |
-| **1** | **البث المباشر** | **Live Broadcast** | Real-time active stream configuration; plays YouTube live streams in-app or launches Facebook Live externally. |
-| **2** | **أخبار** | **Regional News** | Full end-to-end editorial pipeline with category chips (including `رياضة` / Sports news filter), rich text, cover photography, and source video links. |
-| **3** | **شباب ومجتمع** | **Youth & Community** | Powered by the unified Programmes engine filtered cleanly to the Youth category. |
-| **4** | **برامج** | **Recorded Programmes** | Shared programme model, editor, and media player supporting both YouTube and Facebook broadcast archives. |
-
----
-
-## 🏛️ End-to-End System Topology
-
-```mermaid
-flowchart LR
-  subgraph Editors["Station Editorial Team"]
-    CMS["React + TypeScript Admin CMS\nNews Editor • Programme Manager • Live Switcher"]
-  end
-
-  subgraph Server["Backend & Contracts Layer"]
-    Contracts["Shared TypeScript Contracts\nURL Canonicalization & DTO Schemas"]
-    API["Node.js REST API\nAuth • Media Validator • Public Feeds"]
-    DB[("PostgreSQL Database\nnews • programmes • live_config")]
-  end
-
-  subgraph Listeners["Radio Listeners (Tunisia & Diaspora)"]
-    Android["Native Android App (Kotlin / Compose)\nRTL Arabic UI • In-App YouTube • External FB Handoff"]
-  end
-
-  CMS --> Contracts
-  Contracts --> API
-  API <--> DB
-  Android <--> API
+```
+  Vue admin console ─┐
+                     ├──>  Fastify API  ──>  SQLite
+  Android app ───────┘
 ```
 
----
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the components, data model and the reasoning behind the YouTube and Facebook handling.
 
-## 🛠️ Tech Stack Summary
+## Author
 
-- **Mobile Client (`android/`):** Native Android, Kotlin, Jetpack Compose, Material 3 RTL Arabic typography, Retrofit/OkHttp, Coroutines & StateFlow.
-- **Editorial Web CMS (`admin/`):** React, TypeScript, Vite, Tailwind CSS, Role-Based Editorial Authentication.
-- **Backend & Shared Contracts (`backend/` & `contracts/`):** Node.js, TypeScript, PostgreSQL, strict URL parsing & allowlist validation.
-
----
-
-## 👨‍💻 Author
-
-**Wajdi** — Full-Stack & Mobile Software Engineer  
-- GitHub: [@wajdi0mk](https://github.com/wajdi0mk)
+Wajdi. GitHub: [@wajdi0mk](https://github.com/wajdi0mk)
