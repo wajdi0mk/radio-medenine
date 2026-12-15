@@ -1,6 +1,6 @@
 # Radio Médenine
 
-An Android app and an Arabic (right-to-left) admin website for a local radio station in Médenine, Tunisia. This is a self-initiated project for the station, in progress.
+An Android app and an Arabic (right-to-left) admin website for a local radio station in Médenine, Tunisia. This is a client project for the station, paused at the client's request before it was completed.
 
 The station publishes mostly on Facebook and has no app of its own. This project gives listeners a native app for live broadcasts, news and programmes, and gives the station's owner a web console to publish without a developer.
 
